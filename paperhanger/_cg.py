@@ -78,7 +78,8 @@ retired and `tests/test_cg.py` holds what it established about this
 layer. The Indexed row is a refusal rather than a picture and has its own
 test; nothing in
 `tests/pixels.py` writes a 32-bit float PNG, so that row is measured in
-the preflight instruments and nowhere else.
+the preflight instruments (`docs/research/coregraphics-preflight/` at
+commit `a37c9d4`) and nowhere else.
 
 HALF OF THAT TABLE APPLIES WHERE THE DESTINATION IS OURS INSTEAD.
 `normalize_to_srgb_png_file` converts INTO sRGB, so the colour model of
@@ -1001,7 +1002,9 @@ def _resample(scope, image, out_width: int, out_height: int, source):
 
       * PIXELS. Over 63 corpus photographs at their own dimensions, the
         concatenated `IDAT` of the skip equals `sips`' on 63 of 63; the draw
-        equals it on 11. The three files the preflight found diverging --
+        equals it on 11. The three files the preflight
+        (`docs/research/2026-09-13-coregraphics-preflight-measurements.md` at
+        commit `a42e78a`) found diverging --
         green_leaf_closeup_2463, roadside_grass_2121,
         sunlight_through_leaves_8375, all 7680x5120 -- are three of the 52
         the draw alters, at 31.8-46.8% of bytes and a maximum channel delta

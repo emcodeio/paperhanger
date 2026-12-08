@@ -91,7 +91,7 @@ Ideal divided by floor is exactly 1.5 on all four. That ratio is the rule that n
 
 **Each photo is upscaled once.** When several outputs from one source need the model, the whole frame is enlarged a single time and every slice is cut from that 4x frame. Over the author's 894-image corpus this is the difference between roughly 24 hours and 37. Above a 300 Mpx 4x frame the whole-frame path would strain memory, so those photos fall back to enlarging each slice separately.
 
-Whether cutting from an enlarged frame differs from enlarging each cut was measured rather than assumed. Both were scored against original pixels across 56 comparisons: the two are interchangeable, so the design keeps the cheaper one. `docs/research/2026-09-13-whole-frame-equivalence-gate.md` has the protocol and the numbers.
+Whether cutting from an enlarged frame differs from enlarging each cut was measured rather than assumed. Both were scored against original pixels across 56 comparisons: the two are interchangeable, so the design keeps the cheaper one. The design spec's section 7 has the numbers; the protocol is `docs/research/2026-09-13-whole-frame-equivalence-gate.md` at commit `4401a77`.
 
 ## Output
 
@@ -221,9 +221,20 @@ Either slow tier on its own:
 
 Tier 2 tests are marked `corpus` and skip cleanly on a machine that has never seen `~/Pictures/wallpaper`. That corpus is read-only: nothing in this repo writes to it, and the images are never committed. `tests/corpus_sample.txt` names 27 filenames, copied to scratch at test time.
 
-Tier 4 is not a pytest run at all. It is the author processing the whole corpus once, on purpose, to judge what no assertion covers: whether the crops are worth keeping, whether HEIC 80 was the right call, whether `below_target/` is a useful distinction in practice. The first one ran on 2026-09-26 to 28; `docs/research/2026-09-28-tier-4-full-corpus-run.md` has what it found.
+Tier 4 is not a pytest run at all. It is the author processing the whole corpus once, on purpose, to judge what no assertion covers: whether the crops are worth keeping, whether HEIC 80 was the right call, whether `below_target/` is a useful distinction in practice. The first one ran on 2026-09-26 to 28; `docs/research/2026-09-28-tier-4-full-corpus-run.md` at commit `ebb5f0d` has what it found.
 
 The corpus is expected to grow as batches are added, so no test pins its size. The format and dimension checks compare every file against `sips` live.
+
+### Tests that must not be deleted
+
+Each of these is the only test that catches a defect which would otherwise produce a wrong wallpaper with no error:
+
+- `tests/test_imaging.py::test_an_out_of_bounds_crop_is_refused` and `tests/test_cg.py::test_crop_to_file_refuses_a_rect_that_does_not_fit`: a crop rectangle that does not fit the source is refused, by the bounds check or by `crop_to_file`'s post-condition.
+- `tests/test_imaging.py::test_a_region_decode_of_a_big_baseline_jpeg_is_not_the_frame_decode`, case `[1000-1000-True]`: the only absolute check of a JPEG crop below the region-decode threshold.
+- `tests/test_cg.py::test_the_colour_key_survives_the_identity_pass` and `test_forcing_the_draw_at_identity_is_what_the_skip_avoids[colour-key]`: a `tRNS` colour key must not turn black on a 1:1 pass.
+- `tests/test_imaging.py::test_the_alpha_channel_survives_normalization` and `tests/test_cg.py::test_an_alpha_bearing_source_gets_a_premultiplied_context`: the only guards on `_rgb_alpha_info`.
+- `tests/test_cg.py::test_repeated_loads_do_not_leak` and `test_repeated_crops_do_not_leak`: the only tests that can see a missing release. Their loops must keep drawing.
+- `tests/test_cg.py::test_interpolation_is_high_not_default`: the only check that resampling asks for High interpolation.
 
 ## Adding a batch to a library
 
@@ -284,12 +295,9 @@ lines are not flushed, so a piped log lags, and SIGHUP is not handled, so only C
 a run cleanly. It also found that the time estimate is pessimistic on fast machines while
 under-charging photos over the whole-frame cap. `library/run_paperhanger.sh` works around
 the operational gaps. The report is
-`docs/research/2026-09-28-tier-4-full-corpus-run.md`.
+`docs/research/2026-09-28-tier-4-full-corpus-run.md` at commit `ebb5f0d`.
 
-Six tests are the only thing standing between a specific silent defect and a wrong
-wallpaper, and they are named as such in
-`docs/research/2026-09-14-coregraphics-branch-review.md`. Three of them have a
-DO-NOT-DELETE header saying why.
+The tests that alone guard against a silent wrong wallpaper are listed under Testing.
 
 ## Lineage
 
@@ -310,13 +318,8 @@ See also:
 
 - `docs/superpowers/specs/2026-09-11-paperhanger-design.md` — the full design spec these sections summarize.
 - `docs/research/2026-09-11-replacing-pixelmator-and-imagemagick.md` — the research that established the upscaler choice, the `sips` findings, and the legacy behaviors this tool preserves or changes.
-- `docs/research/2026-09-13-whole-frame-equivalence-gate.md` — how the whole-frame upscaling decision was measured.
-- `docs/research/2026-09-13-final-branch-review.md` — the merge-readiness review of the original sixteen tasks.
 - `docs/superpowers/specs/2026-09-13-coregraphics-imaging-design.md` — the design for moving the imaging layer off `sips`.
-- `docs/research/2026-09-13-coregraphics-preflight-measurements.md` — the four unknowns that had to be settled before that design could be implemented, and the twenty-one instruments that settled them.
-- `docs/research/2026-09-28-tier-4-full-corpus-run.md` — the first whole-library run: timings, what it found, and how its output became a library; its instruments sit in the directory of the same name.
-- `docs/research/2026-09-14-coregraphics-branch-review.md` — the merge-readiness review of that migration, including the line-by-line ownership audit of `_cg.py` and the mutation evidence for what the suite guards.
-- `docs/research/coregraphics-task-reports/` — the nine implementation reports, kept as the provenance for the measured numbers in the docstrings.
+- The build records — the implementation plans, the CoreGraphics task reports, the two merge-readiness reviews, the preflight measurements and instruments, the whole-frame equivalence gate and its difference maps, and the tier-4 run with its instruments — were moved out of this repository on 2026-12-07. Commit `8636c9f` holds all of them under `docs/`.
 
 ## License
 
