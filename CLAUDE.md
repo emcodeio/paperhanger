@@ -8,13 +8,13 @@ paperhanger turns a folder of images into desktop and phone wallpapers on macOS:
 
 ## Status
 
-Implemented and reviewed. `paperhanger/` holds the working tool (classification, cropping, execution, CLI, reporting) with a full test suite under `tests/`. All sixteen planned tasks (Task 0 through Task 15) are complete, Tier 3 included, and the imaging layer has since been moved off `sips` onto CoreGraphics in a further eight tasks. **829 tests pass across all three tiers — 802 in tier 1 (~1m40s, 79 of them for `library/`), 21 against the real corpus (~6m), 6 against the real upscaler (~41m).**
+Complete and in use. No work is in progress. `paperhanger/` is the tool: classification, cropping, execution, CLI and reporting. `tests/` is its suite, in three gating tiers. README "Testing" gives the command and the cost of each tier; a bare `uv run pytest` runs tier 1 only. README "Tests that must not be deleted" names the tests that alone guard against a silent wrong wallpaper.
 
-The differential gates that carried that migration are retired: each operation was accepted on a comparison against the `sips` implementation it replaced, over generated fixtures and over the 27-image sample, and the last run of all four was green at 116 tier-1 comparisons plus 8 over the corpus. Those modules are deleted; the 70 assertions in them that were about *our* behaviour rather than about `sips` moved into `tests/test_imaging.py` and `tests/test_cg.py`.
+All imaging is CoreGraphics and ImageIO (see above). No code runs `sips`. A photo that needs the model is enlarged once, as a whole frame, and every slice is cut from that frame; above a 300 Mpx 4x frame, each slice is enlarged on its own. Spec section 7 holds the measurement behind that choice.
 
-Tier 3's open question is settled. Whether enlarging a whole frame and then cutting it differs from cutting first was measured against ground-truth original pixels, not by comparing the two methods to each other — 56 comparisons over two window sizes and both slice positions. They are interchangeable, so section 7 keeps the whole-frame path and a full run stays near 24 hours rather than 37. Section 7 carries the numbers.
+`library/` holds the tools that add a new batch to the author's wallpaper library. They are not part of the package. They read their paths from the environment and run from the checkout as `uv run python -m library.<tool>` (README, "Adding a batch to a library").
 
-See `README.md` for install, usage, output layout, and the testing tiers. The full-corpus run (tier 4) is the author's acceptance pass and is not a gate on "implemented". It first ran on 2026-09-26 to 28 (the 894-file corpus, 20h43m, no failures): `docs/research/2026-09-28-tier-4-full-corpus-run.md`. `library/` holds the tools that add later batches to the author's library; they are not part of the package and read their paths from the environment.
+The full-corpus run (tier 4) is the author's acceptance pass and gates nothing. Two operational gaps are known and open: progress lines are not flushed, and SIGHUP is not handled. `library/run_paperhanger.sh` works around both.
 
 ## Read first
 
@@ -23,6 +23,8 @@ See `README.md` for install, usage, output layout, and the testing tiers. The fu
 
 ## Conventions
 
-- Design specs go to `docs/superpowers/specs/`, implementation plans to `docs/superpowers/plans/`, per the superpowers skills.
+- Specs, plans and build records are not kept in this repository. The brainstorm, the spec and the plan for a change are written in the author's development notes, outside the repository. This replaces the superpowers default of `docs/superpowers/specs/` and `docs/superpowers/plans/`.
+- A build session works from copies in `.superpowers/records/<name>/` inside its worktree: the plan as `<name>.md`, its task file as `<name>.md.tasks.json`. It writes its fence report and handback into that folder and copies its ledger there before it finishes. It never removes or cleans a worktree (`git worktree remove`, `git clean -x`, the finish step's "merge locally"): the session that launched it copies the records out first.
+- When a spec becomes the contract the code cites, the build's first task commits it here as a current document. A dated working spec never goes in. The current contract is `docs/superpowers/specs/2026-09-11-paperhanger-design.md`: "spec section N" in the code means a section of that file.
 - `.superpowers/` and `.worktrees/` are git-ignored scratch.
 - Keep the wallpaper images themselves out of this repo. Test fixtures should be tiny.
